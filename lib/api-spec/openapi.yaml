@@ -3,13 +3,26 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Pulseify music streaming API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User authentication and profile
+  - name: spotify
+    description: Spotify music data
+  - name: library
+    description: User library (liked tracks, history)
+  - name: playlists
+    description: User playlists
+  - name: stats
+    description: Stats and summaries
+  - name: stream
+    description: Audio streaming
+
 paths:
   /healthz:
     get:
@@ -24,7 +37,625 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /users/me:
+    get:
+      operationId: getMe
+      tags: [users]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+    patch:
+      operationId: updateProfile
+      tags: [users]
+      summary: Update user profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/register:
+    post:
+      operationId: registerUser
+      tags: [users]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterUserBody"
+      responses:
+        "201":
+          description: Created user with token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "409":
+          description: Email already registered
+
+  /users/login:
+    post:
+      operationId: loginUser
+      tags: [users]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginUserBody"
+      responses:
+        "200":
+          description: User with token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /users/logout:
+    post:
+      operationId: logoutUser
+      tags: [users]
+      summary: Logout
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+
+  /spotify/featured-tracks:
+    get:
+      operationId: getFeaturedTracks
+      tags: [spotify]
+      summary: Get featured tracks
+      responses:
+        "200":
+          description: List of featured tracks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Track"
+
+  /spotify/new-releases:
+    get:
+      operationId: getNewReleases
+      tags: [spotify]
+      summary: Get new album releases
+      responses:
+        "200":
+          description: List of albums
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Album"
+
+  /spotify/categories:
+    get:
+      operationId: getCategories
+      tags: [spotify]
+      summary: Get music categories/genres
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  /spotify/mood-playlists:
+    get:
+      operationId: getMoodPlaylists
+      tags: [spotify]
+      summary: Get mood-based playlists
+      responses:
+        "200":
+          description: List of mood playlists
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MoodPlaylist"
+
+  /spotify/trending:
+    get:
+      operationId: getTrendingTracks
+      tags: [spotify]
+      summary: Get trending tracks
+      parameters:
+        - name: genre
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of trending tracks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Track"
+
+  /spotify/search:
+    get:
+      operationId: searchSpotify
+      tags: [spotify]
+      summary: Search Spotify
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResults"
+
+  /spotify/recommendations:
+    get:
+      operationId: getRecommendations
+      tags: [spotify]
+      summary: Get recommendations
+      parameters:
+        - name: seed_genres
+          in: query
+          schema:
+            type: string
+        - name: seed_tracks
+          in: query
+          schema:
+            type: string
+        - name: seed_artists
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of recommended tracks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Track"
+
+  /spotify/artist/{id}:
+    get:
+      operationId: getArtist
+      tags: [spotify]
+      summary: Get artist details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Artist details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artist"
+
+  /spotify/artist/{id}/top-tracks:
+    get:
+      operationId: getArtistTopTracks
+      tags: [spotify]
+      summary: Get artist top tracks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of tracks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Track"
+
+  /spotify/artist/{id}/albums:
+    get:
+      operationId: getArtistAlbums
+      tags: [spotify]
+      summary: Get artist albums
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of albums
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Album"
+
+  /spotify/album/{id}:
+    get:
+      operationId: getAlbum
+      tags: [spotify]
+      summary: Get album details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Album with tracks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlbumDetail"
+
+  /spotify/track/{id}:
+    get:
+      operationId: getTrack
+      tags: [spotify]
+      summary: Get track details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Track details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Track"
+
+  /stats/home:
+    get:
+      operationId: getHomeStats
+      tags: [stats]
+      summary: Get home page stats
+      responses:
+        "200":
+          description: Home stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeStats"
+
+  /stats/library-summary:
+    get:
+      operationId: getLibrarySummary
+      tags: [stats]
+      summary: Get user library summary
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Library summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LibrarySummary"
+
+  /library/liked-tracks:
+    get:
+      operationId: getLikedTracks
+      tags: [library]
+      summary: Get user liked tracks
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of liked tracks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LikedTrack"
+
+  /library/liked-tracks/{trackId}:
+    post:
+      operationId: likeTrack
+      tags: [library]
+      summary: Like a track
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LikeTrackBody"
+      responses:
+        "201":
+          description: Liked
+    delete:
+      operationId: unlikeTrack
+      tags: [library]
+      summary: Unlike a track
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Unliked
+
+  /library/history:
+    get:
+      operationId: getRecentlyPlayed
+      tags: [library]
+      summary: Get play history
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Play history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryItem"
+    post:
+      operationId: addToHistory
+      tags: [library]
+      summary: Record a track play
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddToHistoryBody"
+      responses:
+        "201":
+          description: Recorded
+
+  /playlists:
+    get:
+      operationId: getPlaylists
+      tags: [playlists]
+      summary: Get user playlists
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of playlists
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Playlist"
+    post:
+      operationId: createPlaylist
+      tags: [playlists]
+      summary: Create a playlist
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePlaylistBody"
+      responses:
+        "201":
+          description: Created playlist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Playlist"
+
+  /playlists/{id}:
+    get:
+      operationId: getPlaylist
+      tags: [playlists]
+      summary: Get a playlist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Playlist with tracks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlaylistDetail"
+    patch:
+      operationId: updatePlaylist
+      tags: [playlists]
+      summary: Update a playlist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePlaylistBody"
+      responses:
+        "200":
+          description: Updated playlist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Playlist"
+    delete:
+      operationId: deletePlaylist
+      tags: [playlists]
+      summary: Delete a playlist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /playlists/{id}/tracks:
+    post:
+      operationId: addTrackToPlaylist
+      tags: [playlists]
+      summary: Add a track to a playlist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddTrackToPlaylistBody"
+      responses:
+        "201":
+          description: Added
+
+  /playlists/{id}/tracks/{trackId}:
+    delete:
+      operationId: removeTrackFromPlaylist
+      tags: [playlists]
+      summary: Remove a track from a playlist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+
+  /youtube/search:
+    get:
+      operationId: searchYoutube
+      tags: [stream]
+      summary: Find YouTube video for a track
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: YouTube video ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YoutubeSearchResult"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +665,575 @@ components:
       required:
         - status
 
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        displayName:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+        isPremium:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - email
+        - isPremium
+        - createdAt
+
+    RegisterUserBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        displayName:
+          type: string
+      required:
+        - email
+        - password
+
+    LoginUserBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        displayName:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+      required:
+        - user
+        - token
+
+    Track:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        artistName:
+          type: string
+        artistId:
+          type: string
+        albumName:
+          type: string
+        albumId:
+          type: string
+        coverUrl:
+          type: string
+        previewUrl:
+          type: string
+          nullable: true
+        durationMs:
+          type: integer
+        popularity:
+          type: integer
+        explicit:
+          type: boolean
+        externalUrl:
+          type: string
+      required:
+        - id
+        - name
+        - artistName
+        - artistId
+        - albumName
+        - albumId
+        - coverUrl
+        - durationMs
+        - popularity
+        - explicit
+        - externalUrl
+
+    Album:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        artistName:
+          type: string
+        artistId:
+          type: string
+        coverUrl:
+          type: string
+        releaseDate:
+          type: string
+        totalTracks:
+          type: integer
+        albumType:
+          type: string
+        externalUrl:
+          type: string
+      required:
+        - id
+        - name
+        - artistName
+        - artistId
+        - coverUrl
+        - releaseDate
+        - totalTracks
+        - albumType
+        - externalUrl
+
+    AlbumDetail:
+      allOf:
+        - $ref: "#/components/schemas/Album"
+        - type: object
+          properties:
+            tracks:
+              type: array
+              items:
+                $ref: "#/components/schemas/Track"
+            label:
+              type: string
+              nullable: true
+            copyright:
+              type: string
+              nullable: true
+          required:
+            - tracks
+
+    Artist:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        genres:
+          type: array
+          items:
+            type: string
+        followers:
+          type: integer
+        popularity:
+          type: integer
+        externalUrl:
+          type: string
+      required:
+        - id
+        - name
+        - genres
+        - followers
+        - popularity
+        - externalUrl
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        iconUrl:
+          type: string
+          nullable: true
+      required:
+        - id
+        - name
+
+    MoodPlaylist:
+      type: object
+      properties:
+        mood:
+          type: string
+        label:
+          type: string
+        color:
+          type: string
+        tracks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Track"
+      required:
+        - mood
+        - label
+        - color
+        - tracks
+
+    SearchResults:
+      type: object
+      properties:
+        tracks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Track"
+        artists:
+          type: array
+          items:
+            $ref: "#/components/schemas/Artist"
+        albums:
+          type: array
+          items:
+            $ref: "#/components/schemas/Album"
+      required:
+        - tracks
+        - artists
+        - albums
+
+    HomeStats:
+      type: object
+      properties:
+        featuredTracks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Track"
+        newReleases:
+          type: array
+          items:
+            $ref: "#/components/schemas/Album"
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+        moodPlaylists:
+          type: array
+          items:
+            $ref: "#/components/schemas/MoodPlaylist"
+      required:
+        - featuredTracks
+        - newReleases
+        - categories
+        - moodPlaylists
+
+    LibrarySummary:
+      type: object
+      properties:
+        likedCount:
+          type: integer
+        playlistCount:
+          type: integer
+        recentCount:
+          type: integer
+        totalListenMinutes:
+          type: integer
+      required:
+        - likedCount
+        - playlistCount
+        - recentCount
+        - totalListenMinutes
+
+    TrackMetaBody:
+      type: object
+      properties:
+        trackId:
+          type: string
+        trackName:
+          type: string
+        artistName:
+          type: string
+        albumName:
+          type: string
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        durationMs:
+          type: integer
+          nullable: true
+        previewUrl:
+          type: string
+          nullable: true
+      required:
+        - trackId
+        - trackName
+        - artistName
+
+    LikeTrackBody:
+      type: object
+      properties:
+        trackId:
+          type: string
+        trackName:
+          type: string
+        artistName:
+          type: string
+        albumName:
+          type: string
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        durationMs:
+          type: integer
+          nullable: true
+        previewUrl:
+          type: string
+          nullable: true
+      required:
+        - trackId
+        - trackName
+        - artistName
+
+    AddToHistoryBody:
+      type: object
+      properties:
+        trackId:
+          type: string
+        trackName:
+          type: string
+        artistName:
+          type: string
+        albumName:
+          type: string
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        durationMs:
+          type: integer
+          nullable: true
+        previewUrl:
+          type: string
+          nullable: true
+      required:
+        - trackId
+        - trackName
+        - artistName
+
+    AddTrackToPlaylistBody:
+      type: object
+      properties:
+        trackId:
+          type: string
+        trackName:
+          type: string
+        artistName:
+          type: string
+        albumName:
+          type: string
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        durationMs:
+          type: integer
+          nullable: true
+        previewUrl:
+          type: string
+          nullable: true
+      required:
+        - trackId
+        - trackName
+        - artistName
+
+    LikedTrack:
+      type: object
+      properties:
+        id:
+          type: integer
+        trackId:
+          type: string
+        trackName:
+          type: string
+        artistName:
+          type: string
+        albumName:
+          type: string
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        durationMs:
+          type: integer
+          nullable: true
+        previewUrl:
+          type: string
+          nullable: true
+        likedAt:
+          type: string
+      required:
+        - id
+        - trackId
+        - trackName
+        - artistName
+        - likedAt
+
+    HistoryItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        trackId:
+          type: string
+        trackName:
+          type: string
+        artistName:
+          type: string
+        albumName:
+          type: string
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        durationMs:
+          type: integer
+          nullable: true
+        previewUrl:
+          type: string
+          nullable: true
+        playedAt:
+          type: string
+      required:
+        - id
+        - trackId
+        - trackName
+        - artistName
+        - playedAt
+
+    Playlist:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        isPublic:
+          type: boolean
+        trackCount:
+          type: integer
+        userId:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - name
+        - isPublic
+        - trackCount
+        - userId
+        - createdAt
+        - updatedAt
+
+    PlaylistDetail:
+      allOf:
+        - $ref: "#/components/schemas/Playlist"
+        - type: object
+          properties:
+            tracks:
+              type: array
+              items:
+                $ref: "#/components/schemas/PlaylistTrack"
+          required:
+            - tracks
+
+    PlaylistTrack:
+      type: object
+      properties:
+        id:
+          type: integer
+        trackId:
+          type: string
+        trackName:
+          type: string
+        artistName:
+          type: string
+        albumName:
+          type: string
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        durationMs:
+          type: integer
+          nullable: true
+        previewUrl:
+          type: string
+          nullable: true
+        position:
+          type: integer
+        addedAt:
+          type: string
+      required:
+        - id
+        - trackId
+        - trackName
+        - artistName
+        - position
+        - addedAt
+
+    CreatePlaylistBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        isPublic:
+          type: boolean
+      required:
+        - name
+
+    UpdatePlaylistBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        isPublic:
+          type: boolean
+
+    YoutubeSearchResult:
+      type: object
+      properties:
+        videoId:
+          type: string
+        streamUrl:
+          type: string
+      required:
+        - videoId
+        - streamUrl
