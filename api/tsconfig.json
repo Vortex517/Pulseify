@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2022", "dom"],
+    "outDir": ".vercel/output",
+    "rootDir": "..",
+    "paths": {
+      "@workspace/api-zod": ["../lib/api-zod/src/index.ts"],
+      "@workspace/db": ["../lib/db/src/index.ts"]
+    }
+  },
+  "include": ["index.ts", "../artifacts/api-server/src/**/*", "../lib/api-zod/src/**/*", "../lib/db/src/**/*"]
+}

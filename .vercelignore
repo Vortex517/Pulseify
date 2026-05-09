@@ -1,0 +1,6 @@
+artifacts/api-server/bin/yt-dlp
+artifacts/api-server/dist
+artifacts/pulseify/dist
+**/node_modules
+**/*.map
+lib/db/drizzle
